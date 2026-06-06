@@ -1,0 +1,82 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net - Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reuseable Global Helper Functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Entity Specific Validation: QuoteHistory
+    function isValidQuoteHistory(data) {
+      return data.userId == request.auth.uid
+        && data.quote is string 
+        && data.quote.size() > 0 
+        && data.quote.size() <= 1000
+        && data.author is string 
+        && data.author.size() > 0 
+        && data.author.size() <= 120
+        && data.category is string 
+        && data.category.size() > 0 
+        && data.category.size() <= 60
+        && data.savedAt is int
+        && data.isFavorite is bool
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && (!('tags' in data) || (data.tags is list && data.tags.size() <= 10 && (data.tags.size() == 0 || data.tags[0] is string)));
+    }
+
+    // Match statement for QuoteHistory
+    match /quotes_history/{historyId} {
+      // Get: check if user is the owner
+      // List: enforce that the resource has user's ID to prevent blanket reads
+      allow get: if isOwner(existing().userId) && isValidId(historyId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      // Create: user must sign in, ID must be valid, payload must conform to structure
+      allow create: if isSignedIn() 
+        && isValidId(historyId)
+        && isValidQuoteHistory(incoming())
+        && incoming().keys().hasAll(['userId', 'quote', 'author', 'category', 'savedAt', 'isFavorite'])
+        && (
+          incoming().keys().size() == 6 
+          || (incoming().keys().size() == 7 && ('notes' in incoming() || 'tags' in incoming())) 
+          || (incoming().keys().size() == 8 && 'notes' in incoming() && 'tags' in incoming())
+        );
+
+      // Update: user must own the document, incoming payload must match structure, keys changed must ONLY be user notes or favorite
+      allow update: if isOwner(existing().userId)
+        && isValidId(historyId)
+        && isValidQuoteHistory(incoming())
+        && incoming().userId == existing().userId
+        && incoming().quote == existing().quote
+        && incoming().author == existing().author
+        && incoming().category == existing().category
+        && incoming().savedAt == existing().savedAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isFavorite', 'notes']);
+
+      // Delete: only owner can delete their quotes
+      allow delete: if isOwner(existing().userId) && isValidId(historyId);
+    }
+  }
+}

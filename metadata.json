@@ -1,0 +1,6 @@
+{
+  "name": "Quote Generator with History",
+  "description": "An elegant application that fetches random quotes across themes and displays them with persistent history tracking using Firebase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

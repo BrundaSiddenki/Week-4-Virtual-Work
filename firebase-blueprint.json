@@ -1,0 +1,54 @@
+{
+  "entities": {
+    "QuoteHistory": {
+      "title": "QuoteHistory",
+      "description": "A quote saved in the user's history",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who saved the quote."
+        },
+        "quote": {
+          "type": "string",
+          "description": "The quote text."
+        },
+        "author": {
+          "type": "string",
+          "description": "The author of the quote."
+        },
+        "category": {
+          "type": "string",
+          "description": "The category theme of the quote."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Tags associated with the quote."
+        },
+        "explanation": {
+          "type": "string",
+          "description": "An explanation or reflection on the quote."
+        },
+        "savedAt": {
+          "type": "integer",
+          "description": "Timestamp when saved."
+        },
+        "isFavorite": {
+          "type": "boolean",
+          "description": "Whether the quote is bookmarked as a favorite."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional notes written by the user about the quote."
+        }
+      },
+      "required": ["userId", "quote", "author", "category", "savedAt", "isFavorite"]
+    }
+  },
+  "firestore": {
+    "/quotes_history/{historyId}": {
+      "schema": "QuoteHistory",
+      "description": "Collection of saved quote history records for each user"
+    }
+  }
+}
